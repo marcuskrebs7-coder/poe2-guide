@@ -24,7 +24,14 @@ if (-not $script:dev -and -not $NoUpdate) {
   $tmp = Join-Path $here 'opdatering'
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $raw = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri ($updUrl + 'version.json?t=' + [DateTime]::UtcNow.Ticks) -UserAgent 'infernalist-guide'
+    # Den nyeste commit findes via GitHubs API, og filerne hentes fra netop den commit. Så kan GitHubs cache (5 minutter) aldrig give en gammel fil.
+    $base = $updUrl
+    try {
+      $cr = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri 'https://api.github.com/repos/marcuskrebs7-coder/infernalist-guide/commits/main' -Headers @{ Accept = 'application/vnd.github.sha' } -UserAgent 'infernalist-guide'
+      $sha = [Text.Encoding]::ASCII.GetString($cr.RawContentStream.ToArray()).Trim()
+      if ($sha -match '^[0-9a-f]{40}$') { $base = $updUrl.Replace('/main/', "/$sha/") }
+    } catch { Write-Log "GitHubs API svarede ikke ($($_.Exception.Message)). Bruger main." }
+    $raw = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri ($base + 'version.json') -UserAgent 'infernalist-guide'
     $vj = [Text.Encoding]::UTF8.GetString($raw.RawContentStream.ToArray()) | ConvertFrom-Json
     $nv = [string]$vj.v
     if ($nv -match '^\d{8}-\d{4}$' -and [string]::CompareOrdinal($nv, $script:ver) -gt 0) {
@@ -34,7 +41,7 @@ if (-not $script:dev -and -not $NoUpdate) {
       $files = @(@('infernalist-guide.html', $html, [string]$vj.html), @('local/server.ps1', $srvPath, [string]$vj.server))
       foreach ($f in $files) {
         $dl = Join-Path $tmp ([IO.Path]::GetFileName($f[0]))
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri ($updUrl + $f[0] + '?v=' + $nv) -OutFile $dl -UserAgent 'infernalist-guide'
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri ($base + $f[0]) -OutFile $dl -UserAgent 'infernalist-guide'
         if ((Get-FileHash -LiteralPath $dl -Algorithm SHA256).Hash -ne $f[2].ToUpper()) { throw "$($f[0]) passer ikke med version $nv" }
       }
       $oldSrv = (Get-FileHash -LiteralPath $srvPath -Algorithm SHA256).Hash
