@@ -1,4 +1,4 @@
-# Infernalist-guide
+# PoE2-guide
 
 En guide til Path of Exile 2 (version 1.0) med builds fra Maxroll, det passive træ punkt for punkt, anbefalet gear og et atlas-træ til endgame.
 

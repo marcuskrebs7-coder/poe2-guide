@@ -1,4 +1,4 @@
-﻿# Infernalist-guide, lokal udgave.
+﻿# PoE2-guide, lokal udgave.
 # Folger Path of Exile 2's Client.txt og udklipsholderen og serverer guiden paa http://localhost.
 # Starter guiden i et Edge-vindue (app-tilstand) og lukker selv, naar vinduet lukkes.
 param([int]$Port = 8765, [switch]$NoBrowser, [switch]$NoUpdate, [string]$UpdatedFrom)
@@ -14,7 +14,7 @@ Set-Content -LiteralPath $logf -Value '' -Encoding UTF8
 # Ved hver start: henter version.json fra GitHub. Er der en nyere version, hentes guiden og programmet,
 # tjekkes mod SHA-256 i version.json og skiftes ud. Er programmet selv nyt, startes det nye, og dette stopper.
 # Udviklermappen (med tools\byg-data.js) opdateres aldrig, for den er kilden.
-$updUrl = 'https://raw.githubusercontent.com/marcuskrebs7-coder/infernalist-guide/main/'
+$updUrl = 'https://raw.githubusercontent.com/marcuskrebs7-coder/poe2-guide/main/'
 $verf = Join-Path $here 'version.txt'
 $script:ver = ''; if (Test-Path -LiteralPath $verf) { $script:ver = ([IO.File]::ReadAllText($verf)).Trim() }
 $script:updated = ''; if ($UpdatedFrom -ne '') { $script:updated = $script:ver; Write-Log "Opdateret fra '$UpdatedFrom' til $($script:ver)" }
@@ -27,11 +27,11 @@ if (-not $script:dev -and -not $NoUpdate) {
     # Den nyeste commit findes via GitHubs API, og filerne hentes fra netop den commit. Så kan GitHubs cache (5 minutter) aldrig give en gammel fil.
     $base = $updUrl
     try {
-      $cr = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri 'https://api.github.com/repos/marcuskrebs7-coder/infernalist-guide/commits/main' -Headers @{ Accept = 'application/vnd.github.sha' } -UserAgent 'infernalist-guide'
+      $cr = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri 'https://api.github.com/repos/marcuskrebs7-coder/poe2-guide/commits/main' -Headers @{ Accept = 'application/vnd.github.sha' } -UserAgent 'poe2-guide'
       $sha = [Text.Encoding]::ASCII.GetString($cr.RawContentStream.ToArray()).Trim()
       if ($sha -match '^[0-9a-f]{40}$') { $base = $updUrl.Replace('/main/', "/$sha/") }
     } catch { Write-Log "GitHubs API svarede ikke ($($_.Exception.Message)). Bruger main." }
-    $raw = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri ($base + 'version.json') -UserAgent 'infernalist-guide'
+    $raw = Invoke-WebRequest -UseBasicParsing -TimeoutSec 6 -Uri ($base + 'version.json') -UserAgent 'poe2-guide'
     $vj = [Text.Encoding]::UTF8.GetString($raw.RawContentStream.ToArray()) | ConvertFrom-Json
     $nv = [string]$vj.v
     if ($nv -match '^\d{8}-\d{4}$' -and [string]::CompareOrdinal($nv, $script:ver) -gt 0) {
@@ -41,7 +41,7 @@ if (-not $script:dev -and -not $NoUpdate) {
       $files = @(@('infernalist-guide.html', $html, [string]$vj.html), @('local/server.ps1', $srvPath, [string]$vj.server))
       foreach ($f in $files) {
         $dl = Join-Path $tmp ([IO.Path]::GetFileName($f[0]))
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri ($base + $f[0]) -OutFile $dl -UserAgent 'infernalist-guide'
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri ($base + $f[0]) -OutFile $dl -UserAgent 'poe2-guide'
         if ((Get-FileHash -LiteralPath $dl -Algorithm SHA256).Hash -ne $f[2].ToUpper()) { throw "$($f[0]) passer ikke med version $nv" }
       }
       $oldSrv = (Get-FileHash -LiteralPath $srvPath -Algorithm SHA256).Hash
@@ -135,7 +135,7 @@ Write-Log "Linjer ved start: $($lines.Count)"
 $script:edge = $null
 function Get-GuideWindow {
   foreach ($p in Get-Process -Name msedge, chrome -ErrorAction SilentlyContinue) {
-    if ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle -like 'Infernalist-guide*') { return $p.MainWindowHandle }
+    if ($p.MainWindowHandle -ne 0 -and ($p.MainWindowTitle -like 'PoE2-guide*' -or $p.MainWindowTitle -like 'Infernalist-guide*')) { return $p.MainWindowHandle }
   }
   return [IntPtr]::Zero
 }
